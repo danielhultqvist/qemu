@@ -6609,7 +6609,14 @@ int kvm_arch_handle_exit(CPUState *cs, struct kvm_run *run)
         ret = kvm_hv_handle_exit(cpu, &run->hyperv);
         break;
     case KVM_EXIT_IOAPIC_EOI:
+        /*
+         * The exit is taken on the vCPU thread without the BQL, and the
+         * IOAPIC's redirection table and IRR are also written by whoever
+         * raises or lowers a pin, under the BQL.
+         */
+        bql_lock();
         ioapic_eoi_broadcast(run->eoi.vector);
+        bql_unlock();
         ret = 0;
         break;
     case KVM_EXIT_X86_BUS_LOCK:
